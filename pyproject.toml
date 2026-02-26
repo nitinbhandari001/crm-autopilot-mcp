@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "crm-autopilot-mcp"
+version = "0.1.0"
+description = "MCP server for HubSpot CRM automation"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.26",
+    "hubspot-api-client",
+    "httpx",
+    "python-dotenv",
+    "structlog",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+]
+
+[project.scripts]
+crm-autopilot-mcp = "crm_autopilot_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
