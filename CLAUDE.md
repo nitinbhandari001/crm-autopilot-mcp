@@ -2,49 +2,50 @@
 
 MCP server exposing HubSpot CRM operations to Claude AI.
 
+## Status: Implemented
+
 ## Stack
-- Python 3.10+
-- FastMCP (mcp>=1.26)
-- HubSpot API Client
-- httpx, structlog, python-dotenv
+- Python 3.12+
+- FastMCP (mcp>=1.26) + lifespan context manager
+- httpx (async), pydantic v2, openai SDK, structlog, python-dotenv
 
-## Architecture
+## Package Layout
 ```
-src/
-  server.py          # FastMCP server entry point
-  config.py          # Settings from env vars
+crm_autopilot_mcp/
+  server.py          # FastMCP entry point + lifespan
+  config.py          # Settings frozen dataclass, get_settings() singleton
+  exceptions.py      # CRMAutoError hierarchy
+  models.py          # Pydantic v2 frozen models
   tools/
-    contacts.py      # MCP tools: create/search/update contacts
-    deals.py         # MCP tools: create/update deals
-    activities.py    # MCP tools: log calls, emails, notes
-    scoring.py       # MCP tools: score leads with AI
+    __init__.py      # get_services() / set_services()
+    contacts.py      # get_contact, find_contact_by_email, search_contacts, update_contact
+    deals.py         # get_contact_deals, get_deal
+    activities.py    # log_activity, get_recent_activities
+    scoring.py       # score_lead, generate_follow_up, summarize_contact
   services/
-    hubspot.py       # HubSpot API wrapper
-    ai.py            # Anthropic client helpers
+    __init__.py      # ServiceContainer + create_services() async factory
+    hubspot.py       # HubSpotService — semaphore + retry, v3 API
+    ai.py            # AIService — Groq→Gemini→OpenRouter→heuristic fallback
 ```
-
-## Key Files
-- `src/server.py` — FastMCP app, registers all tools
-- `src/config.py` — Config dataclass, loads .env
-- `src/services/hubspot.py` — All raw HubSpot API calls
-
-## Conventions
-- All tools decorated with `@mcp.tool()`
-- Return dicts, not raw API objects
-- Use structlog for logging
-- Raise `ValueError` for bad inputs, `RuntimeError` for API errors
 
 ## Commands
 ```bash
-# Activate venv
+# activate venv
 .venv\Scripts\activate
 
-# Run MCP server
+# run server
 python -m crm_autopilot_mcp.server
 
-# Run tests
-pytest tests/
+# run tests
+pytest tests/ -v
+
+# seed dev data
+python scripts/seed_hubspot.py --count 50
 ```
 
-## Status
-Scaffold only — all methods raise NotImplementedError.
+## Conventions
+- All tools `async def` at module level, wrapped by `register(mcp)`
+- Tools return formatted text strings (not dicts)
+- AI calls via `asyncio.to_thread()` (sync OpenAI SDK)
+- Exceptions mapped to user-friendly strings in tool layer
+- Rate limit: `Semaphore(10)` + exponential backoff on 429

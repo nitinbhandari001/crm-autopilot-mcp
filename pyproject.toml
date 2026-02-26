@@ -6,23 +6,28 @@ build-backend = "hatchling.build"
 name = "crm-autopilot-mcp"
 version = "0.1.0"
 description = "MCP server for HubSpot CRM automation"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "mcp>=1.26",
-    "hubspot-api-client",
     "httpx",
     "python-dotenv",
     "structlog",
+    "pydantic>=2.0",
+    "openai>=1.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
     "pytest-asyncio",
+    "faker",
 ]
 
 [project.scripts]
 crm-autopilot-mcp = "crm_autopilot_mcp.server:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["crm_autopilot_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
